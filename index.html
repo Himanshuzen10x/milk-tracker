@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="hi">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>🥛 Milk Tracker – दूध हिसाब किताब</title>
+    <meta name="description" content="Daily milk quantity tracker with monthly summary and PDF download" />
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+
+    <!-- Firebase Compat SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <!-- jsPDF (local) -->
+    <script src="jspdf.umd.min.js"></script>
+    <script src="jspdf.plugin.autotable.min.js"></script>
+
+    <!-- Firebase Init -->
+    <script src="firebase.js"></script>
+
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+    <!-- Animated BG Blobs -->
+    <div class="bg-blob blob-1"></div>
+    <div class="bg-blob blob-2"></div>
+    <div class="bg-blob blob-3"></div>
+
+    <!-- ===== LOGIN SCREEN ===== -->
+    <div class="login-overlay" id="loginOverlay">
+        <div class="login-card">
+            <div class="login-icon">🥛</div>
+            <h1 class="login-title">दूध हिसाब किताब</h1>
+            <p class="login-sub">Apna daily milk track karo — cloud mein save, kisi bhi device se dekho</p>
+            <div class="login-features">
+                <span>☁️ Cloud Save</span>
+                <span>📅 Monthly History</span>
+                <span>📄 PDF Export</span>
+            </div>
+            <button class="btn btn-google" id="googleLoginBtn" onclick="signInWithGoogle()">
+                <svg width="20" height="20" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path fill="#EA4335"
+                        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+                    <path fill="#4285F4"
+                        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+                    <path fill="#FBBC05"
+                        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+                    <path fill="#34A853"
+                        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+                </svg>
+                Google se Login karo
+            </button>
+            <p class="login-note">Login karke aapka data securely cloud mein save hoga</p>
+        </div>
+    </div>
+
+    <!-- ===== MAIN APP ===== -->
+    <div class="app-wrapper" id="appWrapper" style="display:none">
+
+        <div class="container">
+
+            <!-- Header -->
+            <header class="header">
+                <div class="header-top">
+                    <div class="header-icon">🥛</div>
+                    <!-- User Profile -->
+                    <div class="user-profile" id="userProfile">
+                        <img id="userPhoto" class="user-avatar" src="" alt="User" />
+                        <div class="user-info">
+                            <span id="userName" class="user-name"></span>
+                            <button class="btn-logout" onclick="signOutUser()">Logout</button>
+                        </div>
+                    </div>
+                </div>
+                <h1>दूध हिसाब किताब</h1>
+                <p class="subtitle">Track your daily milk – simple, accurate, easy!</p>
+            </header>
+
+            <!-- Month / Year Selector -->
+            <div class="card selector-card">
+                <div class="selector-row">
+                    <div class="selector-group">
+                        <label for="monthSelect">📅 महीना</label>
+                        <select id="monthSelect">
+                            <option value="0">जनवरी</option>
+                            <option value="1">फरवरी</option>
+                            <option value="2">मार्च</option>
+                            <option value="3">अप्रैल</option>
+                            <option value="4">मई</option>
+                            <option value="5">जून</option>
+                            <option value="6">जुलाई</option>
+                            <option value="7">अगस्त</option>
+                            <option value="8">सितम्बर</option>
+                            <option value="9">अक्टूबर</option>
+                            <option value="10">नवम्बर</option>
+                            <option value="11">दिसम्बर</option>
+                        </select>
+                    </div>
+                    <div class="selector-group">
+                        <label for="yearSelect">📆 साल</label>
+                        <select id="yearSelect"></select>
+                    </div>
+                    <div class="selector-group">
+                        <label for="pricePerKg">💰 दाम (₹/kg)</label>
+                        <input type="number" id="pricePerKg" min="0" step="0.5" placeholder="जैसे 60" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Summary Stats -->
+            <div class="stats-row">
+                <div class="stat-card" id="statTotal">
+                    <span class="stat-icon">🥛</span>
+                    <div class="stat-value" id="totalKg">0.00</div>
+                    <div class="stat-label">कुल दूध (kg)</div>
+                </div>
+                <div class="stat-card" id="statDays">
+                    <span class="stat-icon">📅</span>
+                    <div class="stat-value" id="daysEntered">0</div>
+                    <div class="stat-label">दिन भरे गए</div>
+                </div>
+                <div class="stat-card" id="statAvg">
+                    <span class="stat-icon">📊</span>
+                    <div class="stat-value" id="avgPerDay">0.00</div>
+                    <div class="stat-label">औसत प्रतिदिन (kg)</div>
+                </div>
+                <div class="stat-card" id="statAmt">
+                    <span class="stat-icon">💵</span>
+                    <div class="stat-value" id="totalAmount">—</div>
+                    <div class="stat-label">कुल रकम (₹)</div>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="card input-card">
+                <h2>📝 रोज़ की एंट्री</h2>
+                <p class="hint">किसी भी दिन की तारीख चुनें और दूध (kg) डालें</p>
+                <div class="input-row">
+                    <div class="input-group">
+                        <label for="dayInput">दिन</label>
+                        <input type="number" id="dayInput" min="1" max="31" placeholder="1 – 31" />
+                    </div>
+                    <div class="input-group milk-input">
+                        <label for="milkInput">दूध (kg)</label>
+                        <input type="number" id="milkInput" min="0" step="0.1" placeholder="जैसे 1.5" />
+                    </div>
+                    <button class="btn btn-primary" id="addBtn" onclick="addEntry()">
+                        ➕ जोड़ें
+                    </button>
+                </div>
+                <div class="error-msg" id="errorMsg"></div>
+            </div>
+
+            <!-- Monthly Table -->
+            <div class="card table-card">
+                <div class="table-header-row">
+                    <h2>📋 महीने की लिस्ट</h2>
+                    <button class="btn btn-outline" onclick="clearMonth()">🗑️ साफ करें</button>
+                </div>
+
+                <!-- Loading state -->
+                <div class="loading-state" id="loadingState">
+                    <div class="spinner"></div>
+                    <p>Data load हो रहा है...</p>
+                </div>
+
+                <div class="table-wrapper" id="tableWrapper" style="display:none">
+                    <table id="milkTable">
+                        <thead>
+                            <tr>
+                                <th>दिन</th>
+                                <th>तारीख</th>
+                                <th>दूध (kg)</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody"></tbody>
+                    </table>
+                    <div class="empty-state" id="emptyState" style="display:none">
+                        <div class="empty-icon">🐄</div>
+                        <p>अभी कोई एंट्री नहीं है।<br />ऊपर से दूध की मात्रा डालें!</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Download PDF -->
+            <div class="pdf-section">
+                <button class="btn btn-pdf" id="pdfBtn" onclick="downloadPDF()">
+                    <span>📄</span> PDF Download करें
+                </button>
+                <p class="pdf-hint">पूरे महीने का हिसाब PDF में सेव करें</p>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
