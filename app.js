@@ -1,7 +1,5 @@
 /* =====================================================
    MILK TRACKER — app.js
-   Auth: Firebase Google Sign-In
-   DB:   Firestore  users/{uid}/months/{YYYY-MM}
    ===================================================== */
 
 const MONTHS_HI = ['जनवरी', 'फरवरी', 'मार्च', 'अप्रैल', 'मई', 'जून',
